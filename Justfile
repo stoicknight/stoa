@@ -32,7 +32,7 @@ check:
 	go test -race ./...
 
 lint:
-	golangci-lint run
+	go tool golangci-lint run
 
 fmt:
 	gofmt -w -s .

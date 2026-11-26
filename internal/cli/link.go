@@ -61,11 +61,15 @@ func runLink(args []string) error {
 		fmt.Printf("link already present in %s\n", source.Title)
 		return nil
 	}
-	content, err := frontmatter.Render(meta, updatedBody)
-	if err != nil {
-		return err
+	// Targeted splice (todo #3): the original frontmatter block stays
+	// verbatim byte-for-byte — unknown keys survive — and only the
+	// updated timestamp is rewritten. A full re-render would drop keys
+	// Meta does not know.
+	head, ok := frontmatter.SpliceUpdated(string(raw), meta.Touch().Updated)
+	if !ok {
+		return failf("%s: cannot update frontmatter", source.Path)
 	}
-	if err := os.WriteFile(full, []byte(content), 0o600); err != nil {
+	if err := os.WriteFile(full, []byte(head+updatedBody), 0o600); err != nil {
 		return failf("write %s: %v", source.Path, err)
 	}
 	if _, err := index.Reindex(ctx, st, vault); err != nil {

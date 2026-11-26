@@ -37,6 +37,7 @@ and the referenced code/docs; dates are when the fix landed.
 
 | 2026-11-26 | #29 goose per-command log noise — every store open printed `goose: no migrations to run`; silenced with `goose.SetLogger(goose.NopLogger())` around migrations; migration failures still return as errors | this commit | `internal/store/store.go` |
 | 2026-11-26 | #2 ref resolution saw only the 10 newest notes — matching pushed into SQL: new `CandidateNotes` query (id prefix / exact title / path / basename, `LIMIT cap+1` so the ambiguous call stays exact); Go keeps ambiguity formatting and gained a "+more" line when matches exceed the cap. Regression tests resolve a note beyond the 10 newest by prefix, title and filename | this commit | `internal/store/queries/notes.sql`, `internal/store/dbx/notes.sql.go`, `internal/cli/resolve.go`, `internal/cli/resolve_test.go` |
+| 2026-11-26 | #3 + #15 `stoa link` destroyed unknown frontmatter keys and left `updated` stale — targeted body splice: the original frontmatter block stays verbatim byte-for-byte (`frontmatter.SpliceUpdated` rewrites only the `updated:` line, inserting it if absent), the link section is appended to the body, no re-render. Tests: unknown key survives, `updated` bumps, existing-section append unchanged | this commit | `internal/frontmatter/frontmatter.go`, `internal/cli/link.go`, `internal/cli/link_test.go` |
 
 ---
 

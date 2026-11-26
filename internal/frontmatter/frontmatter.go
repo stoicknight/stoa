@@ -72,6 +72,48 @@ func isSep(line string) bool {
 	return strings.TrimSpace(line) == "---"
 }
 
+// SpliceUpdated returns the file's frontmatter block with only the
+// updated: value replaced — every other byte of the block, including
+// unknown keys, stays verbatim (todo #3: the vault file is the source of
+// truth; Render would drop keys it does not know). The block is returned
+// with its closing "---" line and trailing newline, ready to concatenate
+// with the new body. ok is false when the content has no frontmatter
+// block.
+func SpliceUpdated(content, updated string) (string, bool) {
+	rest := strings.TrimLeft(content, "\ufeff")
+	bom := content[:len(content)-len(rest)]
+	lines := strings.Split(rest, "\n")
+	if len(lines) == 0 || !isSep(lines[0]) {
+		return "", false
+	}
+	end := -1
+	for i := 1; i < len(lines); i++ {
+		if isSep(lines[i]) {
+			end = i
+			break
+		}
+	}
+	if end < 0 {
+		return "", false
+	}
+	for i := 1; i < end; i++ {
+		if key, _, ok := strings.Cut(lines[i], ":"); ok && strings.TrimSpace(key) == "updated" {
+			cr := ""
+			if strings.HasSuffix(lines[i], "\r") {
+				cr = "\r"
+			}
+			lines[i] = "updated: " + updated + cr
+			return bom + strings.Join(lines[:end+1], "\n") + "\n", true
+		}
+	}
+	// no updated key in the block: insert one before the closing sep
+	withUpdated := make([]string, 0, len(lines)+1)
+	withUpdated = append(withUpdated, lines[:end]...)
+	withUpdated = append(withUpdated, "updated: "+updated)
+	withUpdated = append(withUpdated, lines[end:]...)
+	return bom + strings.Join(withUpdated[:end+1], "\n") + "\n", true
+}
+
 func parseTagList(v string) []string {
 	if v == "" || v == "[]" {
 		return nil

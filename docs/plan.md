@@ -33,8 +33,9 @@ Active MVP steps, per
 - [x] **STEP-004** ref resolution sees the whole vault (todo #2) — done:
   SQL `CandidateNotes` (id prefix/title/path/basename, cap+1); tests
   resolve beyond the 10 newest by prefix, title, filename
-- [ ] **STEP-005** `link` preserves unknown frontmatter keys, bumps
-  `updated` (todo #3 + #15)
+- [x] **STEP-005** `link` preserves unknown frontmatter keys, bumps
+  `updated` (todo #3 + #15) — done: `frontmatter.SpliceUpdated` targeted
+  splice; tests pin unknown-key survival, `updated` bump, section append
 - [ ] **STEP-006** cv/letter notes index end-to-end (todo #4; folder
   `gen/` per the user's folder decision)
 - [ ] **STEP-007** vault layout & `init` rework (todo #27, per its

@@ -35,6 +35,8 @@ and the referenced code/docs; dates are when the fix landed.
 | 2026-11-16 | cover letters: `stoa gen` dispatches on frontmatter type (`cv` \| `letter`); renderer unified into `internal/render` (renderer.go/cv.go/letter.go), inline converter moved to `internal/markdown`, new built-in `letter` theme | this pass | `internal/render/`, [docs/reference/letter-template.md](reference/letter-template.md) |
 | 2026-11-26 | #12 duplicate note ids — corrected description: duplicates never errored, they silently overwrote the row (last file wins, the other path vanished). Fixed with a post-`collect`, pre-write gate that rejects every multi-claim id naming the id and all vault-relative paths, leaving the index untouched. The opaque `notes.path` UNIQUE failure belonged to the id-change case, fixed alongside: a frontmatter id edit now retires the stale row (tags/links/FTS go with it) and the file wins | `28a5f14`, `8292e90` | `internal/index/index.go`, `internal/index/index_test.go`, [spec](specs/20261126T083810.713Z-reject-duplicate-note-ids.md) |
 
+| 2026-11-26 | #29 goose per-command log noise — every store open printed `goose: no migrations to run`; silenced with `goose.SetLogger(goose.NopLogger())` around migrations; migration failures still return as errors | this commit | `internal/store/store.go` |
+
 ---
 
 ## P0 — correctness bugs (fix first)

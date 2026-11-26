@@ -53,6 +53,9 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("goose dialect: %w", err)
 	}
+	// Routine commands must not print goose's "no migrations to run" line;
+	// migration failures still return as errors from UpContext (loud).
+	goose.SetLogger(goose.NopLogger())
 	if err := goose.UpContext(ctx, db, "."); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("migrate: %w", err)

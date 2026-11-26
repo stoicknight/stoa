@@ -28,7 +28,8 @@ Active MVP steps, per
 - [x] **STEP-001** lint gate — `just lint` runs the pinned linter
   (`go tool golangci-lint run`); first full-gate `just check` on record
 - [ ] **STEP-002** docs re-cut — this change
-- [ ] **STEP-003** silence per-command goose logging (todo #29)
+- [x] **STEP-003** silence per-command goose logging (todo #29) — done:
+  no-op logger; smoke confirms no `goose:` lines in init/new/list/search
 - [ ] **STEP-004** ref resolution sees the whole vault (todo #2)
 - [ ] **STEP-005** `link` preserves unknown frontmatter keys, bumps
   `updated` (todo #3 + #15)

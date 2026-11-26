@@ -25,15 +25,21 @@ Put `$GOBIN`/`~/go/bin` on your `PATH` if `stoa` is not found after install.
 
 ## Layout
 
+The vault root is wherever you point `stoa init` at (an explicit path,
+or pwd) — there is no implicit vault location:
+
 ```
-~/.stoa/vault/          # the vault (configurable)
-├── notes/              # stoa new note
-├── journal/            # stoa new journal
-├── docs/               # stoa new doc
-├── gen/                # cv and letter notes (stoa gen sources, hand-placed)
-├── .trash/             # stoa rm target (recoverable; --purge deletes for good)
-└── .stoa/index.db      # sqlite index (delete it: reindex rebuilds it)
+<vault>/               # created/adopted by stoa init [path]
+├── notes/             # stoa new note
+├── journal/           # stoa new journal
+├── docs/              # stoa new doc
+├── gen/               # cv and letter notes (stoa gen sources, hand-placed)
+├── .trash/            # stoa rm target (recoverable; --purge deletes for good)
+└── .stoa/index.db     # per-vault state; sqlite index (delete it: reindex rebuilds it)
 ```
+
+App config lives separately in `~/.config/stoa/stoa.toml`; everything
+under `<vault>/.stoa/` is per-vault state and a reserved namespace.
 
 Every file carries a small frontmatter block (id, title, type, tags,
 created/updated timestamps). The `id` is a UUIDv7: stable across renames and
@@ -43,7 +49,7 @@ edits, sorts chronologically.
 
 | command | what it does |
 |---|---|
-| `stoa init` | create vault, config, empty index |
+| `stoa init [path]` | create or adopt a vault at path (default pwd; `$HOME` refused) and point the config at it |
 | `stoa new <note\|journal\|doc> "title" [--tags=a,b]` | create + open in the configured editor |
 | `stoa edit <ref>` | open in the configured editor, then reindex |
 | `stoa show <ref> [--path]` | print content or file path |
@@ -76,14 +82,17 @@ env var. Every command accepts `--config <path>` to select a different
 config file.
 
 ```toml
-vault = "/home/you/.stoa/vault"
+vault = "/home/you/vault"   # set by stoa init, or stoa config vault <path>
 editor = "nvim"
 debug = false
 ```
 
-Defaults: `vault` = `~/.stoa/vault`; `editor` = `$EDITOR`, falling back to
-`vi` (`stoa init` writes `nvim` into the config file it creates). Set values
-with `stoa config key value`.
+There is no implicit vault: `vault` starts unset and every vault command
+errors with `no vault configured — run stoa init [path]` until init (or
+`stoa config vault <path>`) sets it. `editor` = `$EDITOR`, falling back
+to `vi` (`stoa init` writes `nvim` into the config file it creates). Set
+values with `stoa config key value`. `STOA_VAULT` is a runtime override
+only — it never changes what `stoa init` creates.
 
 ## Development
 

@@ -39,8 +39,9 @@ Active MVP steps, per
 - [x] **STEP-006** cv/letter notes index end-to-end (todo #4) — done:
   folder `gen/`; CHECK widened; baseline move via `PRAGMA user_version`
   rebuild in store.Open; reindex/list/search tests green
-- [ ] **STEP-007** vault layout & `init` rework (todo #27, per its
-  approved spec) — lands before dogfooding
+- [x] **STEP-007** vault layout & `init` rework (todo #27, per its
+  approved spec) — done: `init [path]` matrix, no implicit vault,
+  `STOA_VAULT` runtime-only, interim config rule; tests + docs in place
 - [ ] **STEP-008** handover for dogfooding (MVP completes only on user
   acceptance)
 

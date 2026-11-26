@@ -1,5 +1,6 @@
 # stoa config reference — the real file lives at ~/.config/stoa/stoa.toml;
-# `stoa init` writes a default one. Prefer `stoa config key value` for edits.
-vault = "/home/you/.stoa/vault"   # where .md files live
+# `stoa init [path]` writes one with the vault pre-filled. Prefer
+# `stoa config key value` for edits.
+vault = "/home/you/vault"         # set by stoa init, or stoa config vault <path>
 editor = "nvim"                   # CLI args allowed, e.g. "codium -w"
 debug = false

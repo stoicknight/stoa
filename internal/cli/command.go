@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/pflag"
 
@@ -29,13 +30,16 @@ func fsBase(name string) *pflag.FlagSet {
 
 // vaultOf pulls vault path from config, ensuring the directory exists.
 func vaultOf(cfg Config) (string, error) {
+	if strings.TrimSpace(cfg.Vault) == "" {
+		return "", failf("no vault configured — run stoa init [path]")
+	}
 	vault, err := filepath.Abs(expandHome(cfg.Vault))
 	if err != nil {
 		return "", fmt.Errorf("resolve vault: %w", err)
 	}
 	fi, err := os.Stat(vault)
 	if err != nil || !fi.IsDir() {
-		return "", fmt.Errorf("vault not initialized: %s (run 'stoa init')", vault)
+		return "", fmt.Errorf("vault not initialized: %s (run 'stoa init [path]')", vault)
 	}
 	return vault, nil
 }

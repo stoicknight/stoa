@@ -30,13 +30,11 @@ func expandHome(p string) string {
 	return p
 }
 
-// Default returns the built-in baseline configuration.
+// Default returns the built-in baseline configuration. There is no
+// implicit vault location: commands error with an actionable message
+// until `stoa init` (or `stoa config vault <path>`) sets one.
 func Default() Config {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		home = "."
-	}
-	cfg := Config{Vault: filepath.Join(home, ".stoa", "vault"), Editor: os.Getenv("EDITOR")}
+	cfg := Config{Vault: "", Editor: os.Getenv("EDITOR")}
 	if cfg.Editor == "" {
 		cfg.Editor = "vi"
 	}

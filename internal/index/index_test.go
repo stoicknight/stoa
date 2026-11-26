@@ -248,6 +248,44 @@ func TestReindexRejectsBadType(t *testing.T) {
 	}
 }
 
+// TestReindexCVAndLetter pins the end-to-end option for todo #4: cv and
+// letter notes index like notes — no walk failure, visible in list/search.
+func TestReindexCVAndLetter(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	st, vault := newVault(t, map[string]string{
+		"gen/my-cv.md":     noteContent(idOne, "My CV", "cv", nil, "## Experience\nAcme."),
+		"gen/cover.md":     noteContent(idTwo, "Cover Letter", "letter", nil, "Dear team,"),
+		"notes/regular.md": noteContent("00000000-0000-7777-8000-000000000003", "Regular", "note", nil, "hello"),
+	})
+	res, err := Reindex(ctx, st, vault)
+	if err != nil {
+		t.Fatalf("reindex with cv/letter notes: %v", err)
+	}
+	if res.Updated != 3 {
+		t.Errorf("updated = %d, want 3", res.Updated)
+	}
+	rows, err := st.Q.ListAllNotes(ctx, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	types := map[string]string{}
+	for _, r := range rows {
+		types[r.Title] = r.Type
+	}
+	if types["My CV"] != "cv" || types["Cover Letter"] != "letter" || types["Regular"] != "note" {
+		t.Errorf("indexed types = %v", types)
+	}
+	// searchable through the ordinary FTS path
+	ids, err := st.Q.SearchNoteIDs(ctx, dbx.SearchNoteIDsParams{Pattern: "%experience%", Max: 50})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ids) != 1 {
+		t.Errorf("search 'experience' returned %d ids, want 1 (the cv)", len(ids))
+	}
+}
+
 func TestReindexHiddenDirsSkipped(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

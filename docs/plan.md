@@ -36,8 +36,9 @@ Active MVP steps, per
 - [x] **STEP-005** `link` preserves unknown frontmatter keys, bumps
   `updated` (todo #3 + #15) — done: `frontmatter.SpliceUpdated` targeted
   splice; tests pin unknown-key survival, `updated` bump, section append
-- [ ] **STEP-006** cv/letter notes index end-to-end (todo #4; folder
-  `gen/` per the user's folder decision)
+- [x] **STEP-006** cv/letter notes index end-to-end (todo #4) — done:
+  folder `gen/`; CHECK widened; baseline move via `PRAGMA user_version`
+  rebuild in store.Open; reindex/list/search tests green
 - [ ] **STEP-007** vault layout & `init` rework (todo #27, per its
   approved spec) — lands before dogfooding
 - [ ] **STEP-008** handover for dogfooding (MVP completes only on user

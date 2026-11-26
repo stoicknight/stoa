@@ -30,6 +30,7 @@ Put `$GOBIN`/`~/go/bin` on your `PATH` if `stoa` is not found after install.
 ├── notes/              # stoa new note
 ├── journal/            # stoa new journal
 ├── docs/               # stoa new doc
+├── gen/                # cv and letter notes (stoa gen sources, hand-placed)
 ├── .trash/             # stoa rm target (recoverable; --purge deletes for good)
 └── .stoa/index.db      # sqlite index (delete it: reindex rebuilds it)
 ```

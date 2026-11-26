@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"os"
 	"path/filepath"
 	"sync"
 
@@ -23,11 +24,47 @@ type Store struct {
 	Q  *dbx.Queries
 }
 
+// schemaVersion is the current migration baseline (ADD-0003, pre-1.0:
+// the baseline may move). Migration 00001 records it in the DB's
+// user_version pragma; Open rebuilds an index that disagrees, so an
+// index.db from an older baseline is deleted and rebuilt from the vault
+// files. Bump it together with the PRAGMA in 00001_init.sql.
+const schemaVersion = 1
+
 // gooseMu serializes access to goose's process-global setup state.
 var gooseMu sync.Mutex
 
 // Open opens (creating if needed) the SQLite file and applies migrations.
 func Open(ctx context.Context, path string) (*Store, error) {
+	db, err := openMigrated(ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	uv, err := userVersion(ctx, db)
+	if err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+	if uv != schemaVersion {
+		// Pre-1.0 baseline move (ADD-0003): no upgrade paths. Delete the
+		// stale index — the vault files are the source of truth — and
+		// rebuild from scratch.
+		_ = db.Close()
+		for _, p := range []string{path, path + "-wal", path + "-shm"} {
+			if rerr := os.Remove(p); rerr != nil && !os.IsNotExist(rerr) {
+				return nil, fmt.Errorf("remove stale index: %w", rerr)
+			}
+		}
+		db, err = openMigrated(ctx, path)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return &Store{DB: db, Q: dbx.New(db)}, nil
+}
+
+// openMigrated opens the sqlite file and brings migrations up to date.
+func openMigrated(ctx context.Context, path string) (*sql.DB, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return nil, fmt.Errorf("resolve db path: %w", err)
@@ -60,7 +97,16 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
-	return &Store{DB: db, Q: dbx.New(db)}, nil
+	return db, nil
+}
+
+// userVersion reads the DB's user_version pragma (the schema baseline).
+func userVersion(ctx context.Context, db *sql.DB) (int, error) {
+	var uv int
+	if err := db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&uv); err != nil {
+		return 0, fmt.Errorf("read schema version: %w", err)
+	}
+	return uv, nil
 }
 
 // Close releases the sqlite handle.

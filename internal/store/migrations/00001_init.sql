@@ -6,7 +6,7 @@ CREATE TABLE notes (
     id      TEXT PRIMARY KEY,
     path    TEXT NOT NULL UNIQUE,
     title   TEXT NOT NULL,
-    type    TEXT NOT NULL CHECK (type IN ('note', 'journal', 'doc')),
+    type    TEXT NOT NULL CHECK (type IN ('note', 'journal', 'doc', 'cv', 'letter')),
     created TEXT NOT NULL,
     updated TEXT NOT NULL,
     hash    TEXT NOT NULL
@@ -32,6 +32,12 @@ CREATE INDEX idx_notes_type ON notes (type);
 CREATE INDEX idx_tags_tag ON tags (tag);
 
 CREATE VIRTUAL TABLE notes_fts USING fts5 (note_id UNINDEXED, title, body);
+
+-- Schema baseline marker (ADD-0003 pre-1.0 baseline moves): when the
+-- baseline is edited, bump schemaVersion in internal/store/store.go and
+-- this value together. store.Open rebuilds an index whose recorded
+-- user_version differs from the baseline.
+PRAGMA user_version = 1;
 
 -- +goose Down
 DROP TABLE notes_fts;

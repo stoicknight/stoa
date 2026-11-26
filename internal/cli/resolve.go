@@ -5,10 +5,10 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/stoicknight/stoa/internal/store"
+	"github.com/stoicknight/stoa/internal/store/dbx"
 )
 
 const maxCandidates = 10
@@ -37,31 +37,39 @@ func resolveQuery(ctx context.Context, st *store.Store, q string) (string, error
 	default:
 		var b strings.Builder
 		fmt.Fprintf(&b, "ambiguous reference %q, candidates:\n", q)
+		more := len(cands) > maxCandidates
+		if more {
+			cands = cands[:maxCandidates]
+		}
 		for _, c := range cands {
 			fmt.Fprintf(&b, "  %s  %s\n", fuzzyID(c.ID, 8), c.Title)
+		}
+		if more {
+			fmt.Fprintf(&b, "  … more than %d notes match; refine the reference\n", maxCandidates)
 		}
 		return "", fmt.Errorf("%s", b.String())
 	}
 }
 
-// candidates returns notes matching id-prefix, exact title, file base name
-// or path fragment; on ties the note created most recently wins.
+// candidates returns notes matching id-prefix, exact title, path without
+// .md or basename; matching happens in SQL so the whole vault is visible
+// (todo #2), not just the newest rows. On ties the note created most
+// recently wins.
 func candidates(ctx context.Context, st *store.Store, q string) []noteRef {
-	rows, err := st.Q.ListAllNotes(ctx, int64(maxCandidates))
+	name := strings.ToLower(strings.TrimSuffix(q, ".md"))
+	rows, err := st.Q.CandidateNotes(ctx, dbx.CandidateNotesParams{
+		IdPattern: q + "%",
+		Title:     q,
+		Name:      name,
+		Base:      name,
+		Max:       maxCandidates + 1,
+	})
 	if err != nil {
 		return nil
 	}
-	var out []noteRef
-	lower := strings.ToLower(strings.TrimSuffix(q, ".md"))
+	out := make([]noteRef, 0, len(rows))
 	for _, n := range rows {
-		base := strings.TrimSuffix(filepath.Base(n.Path), ".md")
-		switch {
-		case strings.HasPrefix(n.ID, q),
-			strings.EqualFold(n.Title, q),
-			strings.EqualFold(base, lower),
-			strings.EqualFold(n.Path, q):
-			out = append(out, noteRef{ID: n.ID, Title: n.Title})
-		}
+		out = append(out, noteRef{ID: n.ID, Title: n.Title})
 	}
 	return out
 }

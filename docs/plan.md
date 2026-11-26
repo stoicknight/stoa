@@ -30,7 +30,9 @@ Active MVP steps, per
 - [ ] **STEP-002** docs re-cut — this change
 - [x] **STEP-003** silence per-command goose logging (todo #29) — done:
   no-op logger; smoke confirms no `goose:` lines in init/new/list/search
-- [ ] **STEP-004** ref resolution sees the whole vault (todo #2)
+- [x] **STEP-004** ref resolution sees the whole vault (todo #2) — done:
+  SQL `CandidateNotes` (id prefix/title/path/basename, cap+1); tests
+  resolve beyond the 10 newest by prefix, title, filename
 - [ ] **STEP-005** `link` preserves unknown frontmatter keys, bumps
   `updated` (todo #3 + #15)
 - [ ] **STEP-006** cv/letter notes index end-to-end (todo #4; folder

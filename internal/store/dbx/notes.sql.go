@@ -10,6 +10,68 @@ import (
 	"strings"
 )
 
+const candidateNotes = `-- name: CandidateNotes :many
+SELECT id, path, title, type, created, updated, hash FROM notes
+WHERE id LIKE ?1
+   OR lower(title) = lower(?2)
+   OR lower(replace(path, '.md', '')) = lower(?3)
+   OR lower(replace(substr(path, length(rtrim(path, replace(path, '/', ''))) + 1), '.md', '')) = lower(?4)
+ORDER BY created DESC
+LIMIT ?5
+`
+
+type CandidateNotesParams struct {
+	IdPattern string
+	Title     string
+	Name      string
+	Base      string
+	Max       int64
+}
+
+// Ref-resolution candidates over the whole vault (todo #2), not just the
+// newest rows: id prefix (@idPattern = ref + '%'), exact title, path
+// without .md, or the basename (the path segment after the last '/',
+// computed by rtrim, which strips every trailing character that is not
+// '/'). Basename uses exact equality so LIKE wildcards in the ref cannot
+// over-match. @max is one more than the caller's candidate cap so
+// "exactly full" and "more than full" stay distinguishable.
+func (q *Queries) CandidateNotes(ctx context.Context, arg CandidateNotesParams) ([]Note, error) {
+	rows, err := q.db.QueryContext(ctx, candidateNotes,
+		arg.IdPattern,
+		arg.Title,
+		arg.Name,
+		arg.Base,
+		arg.Max,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Note
+	for rows.Next() {
+		var i Note
+		if err := rows.Scan(
+			&i.ID,
+			&i.Path,
+			&i.Title,
+			&i.Type,
+			&i.Created,
+			&i.Updated,
+			&i.Hash,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const deleteNoteByID = `-- name: DeleteNoteByID :exec
 DELETE FROM notes WHERE id = ?
 `

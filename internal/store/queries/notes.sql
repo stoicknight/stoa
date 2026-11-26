@@ -9,6 +9,22 @@ ON CONFLICT(id) DO UPDATE SET
     updated = excluded.updated,
     hash    = excluded.hash;
 
+-- name: CandidateNotes :many
+-- Ref-resolution candidates over the whole vault (todo #2), not just the
+-- newest rows: id prefix (@idPattern = ref + '%'), exact title, path
+-- without .md, or the basename (the path segment after the last '/',
+-- computed by rtrim, which strips every trailing character that is not
+-- '/'). Basename uses exact equality so LIKE wildcards in the ref cannot
+-- over-match. @max is one more than the caller's candidate cap so
+-- "exactly full" and "more than full" stay distinguishable.
+SELECT * FROM notes
+WHERE id LIKE @idPattern
+   OR lower(title) = lower(@title)
+   OR lower(replace(path, '.md', '')) = lower(@name)
+   OR lower(replace(substr(path, length(rtrim(path, replace(path, '/', ''))) + 1), '.md', '')) = lower(@base)
+ORDER BY created DESC
+LIMIT @max;
+
 -- name: GetNoteByID :one
 SELECT * FROM notes WHERE id = ?;
 

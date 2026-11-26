@@ -36,6 +36,7 @@ and the referenced code/docs; dates are when the fix landed.
 | 2026-11-26 | #12 duplicate note ids — corrected description: duplicates never errored, they silently overwrote the row (last file wins, the other path vanished). Fixed with a post-`collect`, pre-write gate that rejects every multi-claim id naming the id and all vault-relative paths, leaving the index untouched. The opaque `notes.path` UNIQUE failure belonged to the id-change case, fixed alongside: a frontmatter id edit now retires the stale row (tags/links/FTS go with it) and the file wins | `28a5f14`, `8292e90` | `internal/index/index.go`, `internal/index/index_test.go`, [spec](specs/20261126T083810.713Z-reject-duplicate-note-ids.md) |
 
 | 2026-11-26 | #29 goose per-command log noise — every store open printed `goose: no migrations to run`; silenced with `goose.SetLogger(goose.NopLogger())` around migrations; migration failures still return as errors | this commit | `internal/store/store.go` |
+| 2026-11-26 | #2 ref resolution saw only the 10 newest notes — matching pushed into SQL: new `CandidateNotes` query (id prefix / exact title / path / basename, `LIMIT cap+1` so the ambiguous call stays exact); Go keeps ambiguity formatting and gained a "+more" line when matches exceed the cap. Regression tests resolve a note beyond the 10 newest by prefix, title and filename | this commit | `internal/store/queries/notes.sql`, `internal/store/dbx/notes.sql.go`, `internal/cli/resolve.go`, `internal/cli/resolve_test.go` |
 
 ---
 

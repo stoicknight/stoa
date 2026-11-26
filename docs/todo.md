@@ -347,6 +347,17 @@ Open questions (**all user decisions**):
 Blocked by/related to #27. Do not implement until the design is
 approved.
 
+### 29. goose logs `goose: no migrations to run` on every command (P3)
+
+- **Where:** `internal/store/store.go` — `goose.UpContext` runs with the
+  default logger
+- Every command that opens the store prints goose's
+  `goose: no migrations to run` line, polluting routine output
+  (`list`, `search`, …) for humans and agents alike. Found 2026-11-26
+  during the MVP readiness smoke test.
+- **Fix:** give goose a no-op logger around migrations; migration
+  **failures** still return as errors (loud).
+
 ---
 
 ## Suggested roadmap

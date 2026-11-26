@@ -12,6 +12,33 @@ progress tracker. When a box is ticked, add the matching row to todo.md's
 Completed table in the same commit (AGENTS.md: docs in sync with the change
 they describe).
 
+## MVP — active scope (DEC-001)
+
+**Everything below this section is on hold** until the user accepts MVP
+completion — the dogfood gate (AC-008 in the MVP spec). Lifting any hold
+item requires explicit user direction; this includes #17 (own approved
+spec; pulled forward only on explicit user direction) and parked #28
+(stays parked regardless). Decision record:
+[adr/20261126T140016.452Z-mvp-scope-cut.md](adr/20261126T140016.452Z-mvp-scope-cut.md).
+
+Active MVP steps, per
+[specs/20261126T135931.650Z-mvp-completion.md](specs/20261126T135931.650Z-mvp-completion.md)
+(one commit per step, each verified before commit):
+
+- [x] **STEP-001** lint gate — `just lint` runs the pinned linter
+  (`go tool golangci-lint run`); first full-gate `just check` on record
+- [ ] **STEP-002** docs re-cut — this change
+- [ ] **STEP-003** silence per-command goose logging (todo #29)
+- [ ] **STEP-004** ref resolution sees the whole vault (todo #2)
+- [ ] **STEP-005** `link` preserves unknown frontmatter keys, bumps
+  `updated` (todo #3 + #15)
+- [ ] **STEP-006** cv/letter notes index end-to-end (todo #4; folder
+  `gen/` per the user's folder decision)
+- [ ] **STEP-007** vault layout & `init` rework (todo #27, per its
+  approved spec) — lands before dogfooding
+- [ ] **STEP-008** handover for dogfooding (MVP completes only on user
+  acceptance)
+
 ## Standing constraints
 
 - Vault files are the source of truth; `index.db` is a disposable index.
@@ -25,7 +52,7 @@ they describe).
 - Calls marked **[decided]** are embedded in this plan; veto by reopening
   the item.
 
-## Phase 0 — spec'd and ready (need only a go-ahead)
+## Phase 0 — spec'd and ready — **on hold** (lifts with MVP acceptance)
 
 - [ ] **#17 `stoa version` / `--version`** — per
   [specs/20261126T083940.709Z-version-command.md](specs/20261126T083940.709Z-version-command.md);
@@ -38,7 +65,7 @@ they describe).
   the CLI test battery pins behavior, and before #28 (which stays parked
   until its user decisions land).
 
-## Phase 1 — harden the core
+## Phase 1 — harden the core — **on hold** (lifts with MVP acceptance)
 
 Gate: all P0s closed; every command under test; vault/init behaviors
 demonstrable per spec.
@@ -66,7 +93,7 @@ demonstrable per spec.
    order, init idempotency, rm paths, link, list filters, search
    sanitization, new slug.
 
-## Phase 2 — index & search quality
+## Phase 2 — index & search quality — **on hold** (lifts with MVP acceptance)
 
 Gate: reindex atomic and honest; search bounded and deterministic; parser
 edge cases pinned.
@@ -93,7 +120,7 @@ edge cases pinned.
 7. [ ] **#14 + #16 small fixes** — drop `AppendLinkSection`'s dead `kind`
    param and pin insert order in tests; `O_EXCL` guard in `runNew`.
 
-## Phase 3 — agent-facing surface
+## Phase 3 — agent-facing surface — **on hold** (lifts with MVP acceptance)
 
 From [review.md](reference/agent-friendly-cli/review.md) §4, ordered by
 value/effort. Gate: an agent can resolve, read and parse output without
@@ -113,7 +140,7 @@ prose-parsing or context blowups.
    = 1; confirm `tty_other.go` uses x/term; `gen --watch` first error
    sets exit status.
 
-## Phase 4 — big rocks (README roadmap)
+## Phase 4 — big rocks (README roadmap) — **on hold** (lifts with MVP acceptance)
 
 1. [ ] **FTS5 MATCH ranked search** — **[decided]** `queries_raw.go` with
    `// sqlc:skip` beside dbx (sqlc can't parse the hidden column); `stoa
@@ -125,7 +152,7 @@ prose-parsing or context blowups.
 3. [ ] **`stoa import <dir>`** — bulk import, per-file frontmatter error
    report instead of failing the walk (feeds #12's error UX).
 
-## Phase 5 — polish & release
+## Phase 5 — polish & release — **on hold** (lifts with MVP acceptance)
 
 1. [ ] **Release engineering** — `just release` (goreleaser or a pinned
    go build + checksums); GitHub Actions CI running `just check`.
@@ -149,7 +176,7 @@ prose-parsing or context blowups.
   explicit approval. Until then: commands stay single-vault; no growth of
   the vault-targeting surface (`--vault`, `stoa use`, …).
 
-## Backlog slots (feature ideas)
+## Backlog slots (feature ideas) — **on hold** (lifts with MVP acceptance)
 
 Pull forward freely; each is small-batch. Default slots:
 

@@ -80,6 +80,24 @@ func loadConfig(path string) Config {
 	return cfg
 }
 
+// loadConfigFile reads only the given config file — no defaults, no
+// STOA_VAULT — for callers that must inspect what is actually recorded
+// (init's interim vault-key rule).
+func loadConfigFile(path string) Config {
+	k := koanf.New(".")
+	if path != "" {
+		if _, err := os.Stat(path); err == nil {
+			if err := k.Load(file.Provider(path), toml.Parser()); err != nil {
+				fmt.Fprintf(os.Stderr, "warning: reading config %s: %v\n", path, err)
+			}
+		}
+	}
+	var cfg Config
+	_ = k.Unmarshal("", &cfg)
+	cfg.Vault = expandHome(cfg.Vault)
+	return cfg
+}
+
 // runConfig prints or updates individual config keys.
 func runConfig(args []string) error {
 	fs := fsBase("config")

@@ -99,7 +99,9 @@ Go tools (goose, sqlc, golangci-lint) are pinned in `go.mod` under `[tool]`;
 no global installs needed.
 
 The current working ledger — repo review findings, prioritized fixes,
-roadmap and a feature backlog — lives in [docs/todo.md](docs/todo.md).
+roadmap and a feature backlog — lives in [docs/todo.md](docs/todo.md). The
+execution plan — phase order, acceptance gates and progress tracker for that
+work — lives in [docs/plan.md](docs/plan.md).
 
 Design reference for making stoa a dual-audience (human + agent) CLI — talk
 review and portable code examples — lives in

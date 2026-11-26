@@ -224,7 +224,7 @@ and the referenced code/docs; dates are when the fix landed.
   `--version` as an alias before arg routing). Print module version from
   `runtime/debug.ReadBuildInfo()` so it stays in lockstep with the git
   tag with zero manual bookkeeping (see the roadmap, Phase 4 item 16).
-  Bounded spec: `docs/specs/version-command.md`.
+  Bounded spec: `docs/specs/20261126T083940.709Z-version-command.md`.
 
 ---
 
@@ -321,7 +321,7 @@ explicit path (exists+dir → adopt, exists+file → error, missing →
 create), `.stoa/` stays the reserved per-vault namespace (Obsidian
 `.obsidian` pattern; currently only `index.db`), config stays in
 `~/.config/stoa/`, no implicit vault anymore, `STOA_VAULT` is runtime-
-only (Model A). Draft spec: `docs/specs/vault-init.md` — under review.
+only (Model A). Draft spec: `docs/specs/20261126T084055.394Z-vault-init-rework.md` — under review.
 
 ### 28. Multi-vault registry + vault targeting (parked — CRITICAL, blocks future design)
 
@@ -331,7 +331,7 @@ The `gh` analogy (user): each vault ≈ a repo — but vaults have no
 remote URL; they self-identify via the `.stoa/` marker, so walk-up
 discovery from pwd (git-style) is a live option alongside registry +
 explicit targeting. Full context: "Deferred decisions" in
-`docs/specs/vault-init.md`.
+`docs/specs/20261126T084055.394Z-vault-init-rework.md`.
 
 Open questions (**all user decisions**):
 
@@ -358,64 +358,9 @@ approved.
 
 ## Suggested roadmap
 
-Ordered so each step is shippable on its own; group sizes assume
-afternoon-sized chunks.
-
-### Phase 1 — harden the core (P0 + core P1)
-
-1. SQL-backed `CandidateNotes` + rewrite `candidates` (#2). Tests:
-   out-of-top-10 resolution, prefix ties, ambiguity message limit.
-2. `link`: keep frontmatter verbatim (targeted body splice) or
-   round-trip-preserving renderer (#3, #15). Test: unknown keys survive.
-3. Policy + plumbing for `type: cv` / `type: letter` inside the vault
-   (#4): domain entry + migration (CHECK widening) + collect/FTS
-   decision. Test: vault with a cv or letter note still reindexes.
-4. `rm`: collision-safe trash names, partial-failure reporting (#9).
-5. Unify command scaffolding (#20) — mechanical refactor unlocking tests.
-6. CLI test battery (#6): per-command table-driven tests against temp
-   vaults.
-
-### Phase 2 — quality of search and index
-
-1. Reindex in a single transaction; detect duplicate ids in `collect`
- (#11, #12).
-2. Address `maxList` cap visibility (#10); add `doctor`-style report of
-    warnings (dangling links count, skipped files) to `reindex` output.
-3. Search (pre-FTS5): `--limit`, escape wildcards, order by created,
-    truncate notice (#8); rename `sanitizeFTS`.
-4. Frontmatter edge cases test battery (#7): CRLF, BOM, `:` in title,
-    `[]` tag, `#` normalization in tags between `new` and `reindex`
-    (pick one path and document it).
-
-### Phase 3 — the planned big rocks (already on README roadmap)
-
- 1. **FTS5 MATCH**: sqlc can't parse the hidden column — sidestep with a
-    hand-written `QueryContext` method in `internal/store` beside dbx or
-    a `queries_raw.go` with `// sqlc:skip`. Ship `stoa search` (ranked)
-    behind it; keep old behavior as `--substring`.
- 2. **LLM adapter**: plain interface (`Summarizer`), an OpenAI-compatible
-    adapter behind it, and features on top: `stoa summarize <ref>` plus
-    auto-link suggestions (`stoa suggest <ref>` → proposed `[[links]]`
-    for review). This is exactly what the two-place link design (file +
-    typed DB rows) was built for.
- 3. **Sync / import**: `stoa import <dir>` bulk-imports and reports
-    frontmatter errors per file instead of failing the walk (feed
-    findings back into #12's error UX).
-
-### Phase 3.5 — agent-facing features
-
-From docs/reference/agent-friendly-cli/:
-see the review doc's §4 for the list (JSON output, error hints, truncation
-reporting, discovery commands, skill file). Note: DuckDB was evaluated and
-rejected as an engine — [ADD-0001](decisions/ADD-0001-duckdb-not-adopted.md);
-only the agent-mode *ideas* carry over (portable to SQLite at zero cost).
-
-### Phase 4 — polish
-
- 1. `just release` (goreleaser or a pinned go build + checksums), and
-    CI on GitHub Actions running `just check`.
- 2. Config simplification (#18) if it still bothers you post-#8.
- 3. `stoa version` / `--version` (#17; spec drafted, under review).
+Superseded by [plan.md](plan.md) — the execution order, phase gates and
+progress tracker for the findings above. When work lands: a row in
+Completed here, a box ticked there, same commit.
 
 ---
 

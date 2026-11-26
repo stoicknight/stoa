@@ -33,6 +33,7 @@ and the referenced code/docs; dates are when the fix landed.
 | 2026-11-12 | #26 ADD convention resolved — `docs/decisions/README.md` index (option a) | this pass | [docs/decisions/README.md](decisions/README.md) |
 | 2026-11-12 | theme/template doc — superseded by the template contract doc | `2471421` | [docs/reference/cv-template.md](reference/cv-template.md) |
 | 2026-11-16 | cover letters: `stoa gen` dispatches on frontmatter type (`cv` \| `letter`); renderer unified into `internal/render` (renderer.go/cv.go/letter.go), inline converter moved to `internal/markdown`, new built-in `letter` theme | this pass | `internal/render/`, [docs/reference/letter-template.md](reference/letter-template.md) |
+| 2026-11-26 | #12 duplicate note ids — corrected description: duplicates never errored, they silently overwrote the row (last file wins, the other path vanished). Fixed with a post-`collect`, pre-write gate that rejects every multi-claim id naming the id and all vault-relative paths, leaving the index untouched. The opaque `notes.path` UNIQUE failure belonged to the id-change case, fixed alongside: a frontmatter id edit now retires the stale row (tags/links/FTS go with it) and the file wins | `28a5f14`, `8292e90` | `internal/index/index.go`, `internal/index/index_test.go`, [spec](specs/20261126T083810.713Z-reject-duplicate-note-ids.md) |
 
 ---
 
@@ -170,14 +171,6 @@ and the referenced code/docs; dates are when the fix landed.
   crash cheap to repair (reindex again), but wrapping the whole pass in
   one tx (or per-doc tx) is nearly free and removes the thinking cost.
   `goose` already holds a tx per migration; mirror that.
-
-### 12. Two files sharing one id fail mid-run with an opaque error
-
-- `UpsertNote` conflicts on `path` UNIQUE if two files share the same id
-  (copied file); user gets `upsert notes/foo.md: constraint failed`
-  with no hint. Detect duplicate ids in `collect` and report both paths.
-- Same for two files resolving to the same title only matters for links;
-  resolution ambiguity already handled.
 
 ### 13. Editor parsing mangles common configs
 

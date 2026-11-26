@@ -73,7 +73,11 @@ edge cases pinned.
 
 1. [ ] **#11 reindex in one transaction** (mirror goose's
    tx-per-migration).
-2. [ ] **#12 duplicate ids** — detect in `collect`, report both paths.
+2. [x] **#12 duplicate ids** — done: post-`collect`, pre-write gate
+   rejects every multi-claim id naming the id and all paths; a
+   frontmatter id edit retires the stale row instead of tripping
+   `notes.path` UNIQUE.
+   [Spec](specs/20261126T083810.713Z-reject-duplicate-note-ids.md).
 3. [ ] **#10 cap visibility** — report when `maxList` truncates; fold
    doctor-style warnings (dangling links, skipped files) into `reindex`
    output (seeds backlog #6, `stoa doctor`).

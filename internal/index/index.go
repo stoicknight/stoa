@@ -7,10 +7,12 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/google/uuid"
@@ -32,11 +34,12 @@ type Result struct {
 
 // doc is one parsed vault file kept for the duration of a reindex run.
 type doc struct {
-	rel   string // vault-relative path
-	meta  frontmatter.Meta
-	body  string
-	hash  string
-	links []markdown.Link
+	rel    string // vault-relative path
+	meta   frontmatter.Meta
+	body   string
+	hash   string
+	links  []markdown.Link
+	autoID bool // id was assigned during collect, not read from the file
 }
 
 // Reindex walks the vault, upserts notes/tags/FTS, prunes orphans and
@@ -59,6 +62,9 @@ func Reindex(ctx context.Context, st *store.Store, vault string) (Result, error)
 		return Result{}, err
 	}
 	res := Result{Files: len(docs)}
+	if err := checkDuplicateIDs(docs); err != nil {
+		return res, err
+	}
 	res.Updated, err = upsertDocs(ctx, st, docs)
 	if err != nil {
 		return res, err
@@ -103,8 +109,10 @@ func collect(vaultRoot string) ([]doc, error) {
 		if !hasFM {
 			return fmt.Errorf("%s: missing frontmatter; create files with 'stoa new' or add an id block", rel)
 		}
+		autoID := false
 		if meta.ID == "" {
 			meta.ID = uuid.NewString()
+			autoID = true
 			rendered, rerr := frontmatter.Render(meta, body)
 			if rerr != nil {
 				return fmt.Errorf("%s: render frontmatter: %w", rel, rerr)
@@ -126,11 +134,12 @@ func collect(vaultRoot string) ([]doc, error) {
 		}
 		sum := sha256.Sum256(raw)
 		docs = append(docs, doc{
-			rel:   filepath.ToSlash(rel),
-			meta:  meta,
-			body:  body,
-			hash:  hex.EncodeToString(sum[:]),
-			links: markdown.ExtractLinks(body),
+			rel:    filepath.ToSlash(rel),
+			meta:   meta,
+			body:   body,
+			hash:   hex.EncodeToString(sum[:]),
+			links:  markdown.ExtractLinks(body),
+			autoID: autoID,
 		})
 		return nil
 	})
@@ -138,6 +147,43 @@ func collect(vaultRoot string) ([]doc, error) {
 		return nil, fmt.Errorf("walk vault: %w", err)
 	}
 	return docs, nil
+}
+
+// checkDuplicateIDs rejects note ids claimed by more than one file before
+// any database write: UpsertNote would otherwise silently fold every file
+// sharing an id into one row, and the losing paths vanish from the index.
+// Files whose id was just auto-assigned cannot conflict and are skipped.
+func checkDuplicateIDs(docs []doc) error {
+	pathsByID := make(map[string][]string)
+	for i := range docs {
+		d := &docs[i]
+		if d.autoID {
+			continue
+		}
+		pathsByID[d.meta.ID] = append(pathsByID[d.meta.ID], d.rel)
+	}
+	var dupIDs []string
+	for id, paths := range pathsByID {
+		if len(paths) > 1 {
+			dupIDs = append(dupIDs, id)
+		}
+	}
+	if len(dupIDs) == 0 {
+		return nil
+	}
+	sort.Strings(dupIDs)
+	var b strings.Builder
+	b.WriteString("duplicate note ids in vault; every note needs a unique id")
+	for _, id := range dupIDs {
+		paths := pathsByID[id]
+		sort.Strings(paths)
+		fmt.Fprintf(&b, "\n\n%s is claimed by:", id)
+		for _, p := range paths {
+			fmt.Fprintf(&b, "\n  %s", p)
+		}
+	}
+	b.WriteString("\n\nfix the id in each file's frontmatter, then run 'stoa reindex' again")
+	return errors.New(b.String())
 }
 
 func upsertDocs(ctx context.Context, st *store.Store, docs []doc) (int, error) {

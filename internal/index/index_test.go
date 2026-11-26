@@ -264,3 +264,145 @@ func TestReindexHiddenDirsSkipped(t *testing.T) {
 		t.Fatalf("hidden dirs not skipped: %+v", res)
 	}
 }
+
+// noteRows counts rows in the notes table.
+func noteRows(t *testing.T, st *store.Store) int {
+	t.Helper()
+	var n int
+	if err := st.DB.QueryRowContext(context.Background(), `SELECT COUNT(*) FROM notes`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+// TestReindexRejectsDuplicateIDs pins the pre-write gate: two files sharing
+// one id must abort the reindex with an error naming the id and every path
+// that claims it, leaving the index untouched. The id-less file in the last
+// case gets a fresh UUID during collect and must not join the conflict.
+func TestReindexRejectsDuplicateIDs(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	const rawNoID = "---\ntitle: Raw\ntype: note\ntags: \ncreated: c\nupdated: u\n---\nbody\n"
+	tests := []struct {
+		name     string
+		files    map[string]string
+		wantID   string
+		wantPath []string
+	}{
+		{
+			name: "within one folder",
+			files: map[string]string{
+				"notes/a.md": noteContent(idOne, "A", "note", nil, "a"),
+				"notes/b.md": noteContent(idOne, "B", "note", nil, "b"),
+			},
+			wantID:   idOne,
+			wantPath: []string{"notes/a.md", "notes/b.md"},
+		},
+		{
+			name: "across folders",
+			files: map[string]string{
+				"notes/a.md": noteContent(idOne, "A", "note", nil, "a"),
+				"docs/b.md":  noteContent(idOne, "B", "doc", nil, "b"),
+			},
+			wantID:   idOne,
+			wantPath: []string{"notes/a.md", "docs/b.md"},
+		},
+		{
+			name: "auto-assigned id never joins the conflict",
+			files: map[string]string{
+				"notes/a.md":   noteContent(idOne, "A", "note", nil, "a"),
+				"notes/b.md":   noteContent(idOne, "B", "note", nil, "b"),
+				"notes/raw.md": rawNoID,
+			},
+			wantID:   idOne,
+			wantPath: []string{"notes/a.md", "notes/b.md"},
+		},
+	}
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			st, vault := newVault(t, tt.files)
+			_, err := Reindex(ctx, st, vault)
+			if err == nil {
+				t.Fatal("expected duplicate-id error, got nil")
+			}
+			for _, want := range append([]string{tt.wantID}, tt.wantPath...) {
+				if !strings.Contains(err.Error(), want) {
+					t.Fatalf("error %q missing %q", err, want)
+				}
+			}
+			if !strings.Contains(err.Error(), "reindex") {
+				t.Fatalf("error %q lacks an actionable hint", err)
+			}
+			if got := noteRows(t, st); got != 0 {
+				t.Fatalf("notes rows = %d, want 0 (error must precede any write)", got)
+			}
+		})
+	}
+}
+
+// TestReindexDuplicateIDAgainstPopulatedIndex proves the gate protects an
+// existing index: the row written before the duplicate appeared must keep
+// its original path and tags.
+func TestReindexDuplicateIDAgainstPopulatedIndex(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	st, vault := newVault(t, map[string]string{
+		"notes/first.md": noteContent(idOne, "First", "note", []string{"pk"}, "x"),
+	})
+	if _, err := Reindex(ctx, st, vault); err != nil {
+		t.Fatalf("first reindex: %v", err)
+	}
+	// a later copy claims the same id
+	if err := os.WriteFile(filepath.Join(vault, "notes", "second.md"), []byte(noteContent(idOne, "Second", "note", nil, "y")), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Reindex(ctx, st, vault)
+	if err == nil {
+		t.Fatal("expected duplicate-id error, got nil")
+	}
+	for _, want := range []string{idOne, "notes/first.md", "notes/second.md"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("error %q missing %q", err, want)
+		}
+	}
+	row, err := st.Q.GetNoteByID(ctx, idOne)
+	if err != nil {
+		t.Fatalf("existing row lost: %v", err)
+	}
+	if row.Path != "notes/first.md" {
+		t.Fatalf("row path = %s, want notes/first.md (index must stay unmodified)", row.Path)
+	}
+	rows, err := st.Q.ListNotesByTag(ctx, tagParams)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 || rows[0].Path != "notes/first.md" {
+		t.Fatalf("tags after failed reindex = %+v", rows)
+	}
+	if got := noteRows(t, st); got != 1 {
+		t.Fatalf("notes rows = %d, want 1", got)
+	}
+}
+
+// TestReindexAllowsSameTitleAndBasename pins the non-goal: identical titles
+// and identical basenames with different ids are normal vault content.
+func TestReindexAllowsSameTitleAndBasename(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	st, vault := newVault(t, map[string]string{
+		"notes/dup.md": noteContent(idOne, "Same Title", "note", nil, "a"),
+		"docs/dup.md":  noteContent(idTwo, "Same Title", "doc", nil, "b"),
+	})
+	res, err := Reindex(ctx, st, vault)
+	if err != nil {
+		t.Fatalf("reindex: %v", err)
+	}
+	if res.Files != 2 || res.Updated != 2 {
+		t.Fatalf("result = %+v, want 2 files, 2 updated", res)
+	}
+	if got := noteRows(t, st); got != 2 {
+		t.Fatalf("notes rows = %d, want 2", got)
+	}
+}

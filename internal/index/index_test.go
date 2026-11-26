@@ -386,6 +386,66 @@ func TestReindexDuplicateIDAgainstPopulatedIndex(t *testing.T) {
 	}
 }
 
+// TestReindexIDChangedInFrontmatter pins AC-005: editing a note's id in
+// frontmatter must re-index it under the new id, retiring the stale row
+// together with its tags, links and FTS entries — instead of failing on
+// the notes.path UNIQUE constraint.
+func TestReindexIDChangedInFrontmatter(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	st, vault := newVault(t, map[string]string{
+		"notes/a.md": noteContent(idOne, "A", "note", []string{"pk"}, "see [[B]]\n"),
+		"notes/b.md": noteContent(idTwo, "B", "note", nil, ""),
+	})
+	if _, err := Reindex(ctx, st, vault); err != nil {
+		t.Fatalf("first reindex: %v", err)
+	}
+	// the user edits the id line (content changes, so the hash differs)
+	newID := "00000000-0000-7777-8000-000000000003"
+	if err := os.WriteFile(filepath.Join(vault, "notes", "a.md"), []byte(noteContent(newID, "A", "note", []string{"pk"}, "see [[B]]\n")), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	res, err := Reindex(ctx, st, vault)
+	if err != nil {
+		t.Fatalf("reindex after id change: %v", err)
+	}
+	if res.Updated != 1 || res.Pruned != 0 {
+		t.Fatalf("result = %+v, want 1 updated, 0 pruned", res)
+	}
+	row, err := st.Q.GetNoteByID(ctx, newID)
+	if err != nil {
+		t.Fatalf("row under the new id missing: %v", err)
+	}
+	if row.Path != "notes/a.md" {
+		t.Fatalf("new row path = %s, want notes/a.md", row.Path)
+	}
+	if _, err := st.Q.GetNoteByID(ctx, idOne); err == nil {
+		t.Fatal("stale row with the old id still present")
+	}
+	countRows := func(t *testing.T, query string, args ...any) int {
+		t.Helper()
+		var n int
+		if err := st.DB.QueryRowContext(ctx, query, args...).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	// the stale row's children went with it (FTS cleared, cascade for
+	// tags and links); the re-resolved link lives under the new id
+	if got := countRows(t, `SELECT COUNT(*) FROM tags WHERE note_id = ?`, idOne); got != 0 {
+		t.Fatalf("tag rows left on the stale id = %d, want 0", got)
+	}
+	if got := countRows(t, `SELECT COUNT(*) FROM links WHERE source_id = ?`, idOne); got != 0 {
+		t.Fatalf("link rows left on the stale id = %d, want 0", got)
+	}
+	if got := countRows(t, `SELECT COUNT(*) FROM notes_fts WHERE note_id = ?`, idOne); got != 0 {
+		t.Fatalf("fts rows left on the stale id = %d, want 0", got)
+	}
+	if got := countRows(t, `SELECT COUNT(*) FROM notes_fts WHERE note_id = ?`, newID); got != 1 {
+		t.Fatalf("fts rows under the new id = %d, want 1", got)
+	}
+}
+
 // TestReindexAllowsSameTitleAndBasename pins the non-goal: identical titles
 // and identical basenames with different ids are normal vault content.
 func TestReindexAllowsSameTitleAndBasename(t *testing.T) {

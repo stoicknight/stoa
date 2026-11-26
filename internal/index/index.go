@@ -191,9 +191,11 @@ func upsertDocs(ctx context.Context, st *store.Store, docs []doc) (int, error) {
 	if err != nil {
 		return 0, fmt.Errorf("load note hashes: %w", err)
 	}
-	prev := make(map[string]string, len(existing)) // path -> hash
+	prev := make(map[string]string, len(existing))  // path -> hash
+	rowID := make(map[string]string, len(existing)) // path -> indexed id
 	for _, n := range existing {
 		prev[n.Path] = n.Hash
+		rowID[n.Path] = n.ID
 	}
 	written := 0
 	for i := range docs {
@@ -202,6 +204,18 @@ func upsertDocs(ctx context.Context, st *store.Store, docs []doc) (int, error) {
 			continue
 		}
 		written++
+		// A frontmatter id edit leaves a row with the old id on the same
+		// path; upserting would trip notes.path UNIQUE. The file wins
+		// (vault is truth): retire the stale row first, cascade takes its
+		// tags and links.
+		if old := rowID[d.rel]; old != "" && old != d.meta.ID {
+			if err := st.Q.ReplaceFTS(ctx, old); err != nil {
+				return written, fmt.Errorf("fts cleanup %s: %w", d.rel, err)
+			}
+			if err := st.Q.DeleteNoteByID(ctx, old); err != nil {
+				return written, fmt.Errorf("retire stale row %s (%s): %w", d.rel, old, err)
+			}
+		}
 		if err := st.Q.UpsertNote(ctx, dbx.UpsertNoteParams{
 			ID:      d.meta.ID,
 			Path:    d.rel,

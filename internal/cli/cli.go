@@ -5,7 +5,7 @@ import "fmt"
 
 // commands is the single source of truth for dispatch and usage output.
 var commands = []command{
-	{name: "init", summary: "create vault, config and empty index", run: runInit},
+	{name: "init", args: "[path]", summary: "create or adopt a vault at path (default: pwd) and point the config at it", run: runInit},
 	{name: "new", args: `<note|journal|doc> "title" [--tags=a,b]`, summary: "create a note and open the configured editor", run: runNew},
 	{name: "edit", args: "<ref>", summary: "open a note in the configured editor", run: runEdit},
 	{name: "show", args: "<ref> [--path]", summary: "print a note (or its file path)", run: runShow},
